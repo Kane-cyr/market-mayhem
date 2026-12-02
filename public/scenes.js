@@ -2,7 +2,7 @@
 // big happens. Choices only change the game in career mode; in ranked runs, duels and challenges the
 // scenes are for show, so the server's replay of your run is never affected.
 //   SEC raid (insider investigation opens)  · 3am margin call  · IPO bell (taking your company public)
-//   hostile takeover bid for your company   · yacht party  (the market-crash scene was removed: it played too often)
+//   yacht party  (removed: the market-crash scene, which played too often, and hostile-takeover raids on your companies)
 //   influencer meltdown on a livestream      · magazine cover when you reach Millionaire, Tycoon, Legend
 (() => {
   'use strict';
@@ -43,7 +43,6 @@
   @keyframes scn-bell{from{transform:translateX(-50%) rotate(-25deg)}to{transform:translateX(-50%) rotate(25deg)}}
   .scn .conf{position:absolute;top:-5vh;width:10px;height:16px;animation:scn-fall linear forwards}@keyframes scn-fall{to{transform:translateY(115vh) rotate(720deg)}}
   /* takeover */
-  .scn.hostile{background:linear-gradient(#1b1210,#0c0806)}.scn.hostile .rival{position:absolute;bottom:30%;left:50%;transform:translateX(-50%);animation:scn-up .6s both}
   /* yacht */
   .scn.yacht{background:linear-gradient(#ff7eb6,#7b3fe4 45%,#0b2a6b 46%,#06163f)}.scn.yacht .boat{position:absolute;bottom:34%;left:50%;transform:translateX(-50%);font-size:clamp(110px,20vw,200px);animation:scn-bob 1.6s infinite ease-in-out}
   @keyframes scn-bob{50%{transform:translate(-50%,-10px) rotate(2deg)}}.scn.yacht .party{position:absolute;top:8%;left:0;right:0;text-align:center;font-size:clamp(30px,6vw,52px);letter-spacing:.3em;animation:scn-pulse2 .5s infinite alternate}@keyframes scn-pulse2{to{opacity:.4}}
@@ -104,16 +103,6 @@
     play(() => scene('ipo', [el('div', { class: 'bell' }, '🔔'), ...conf], 'THE EXCHANGE · OPENING BELL', `${o.name} goes public`, 'You ring the bell. The floor cheers. The shares sell out in minutes.', `You sold your company to the public for ${usd(price)}.`, null));
     return price;
   }
-  // 4. a hostile takeover bid for one of your companies
-  function hostile(i) {
-    const G = S(), o = G.player.empire?.[i]; if (!o || !career()) return;
-    const value = Math.max(Math.round(o.paid * 0.3), Math.round(o.rev * Math.max(o.margin, 0) * 15 * 100)), bid = Math.round(value * (1.2 + Math.random() * 0.4)), defend = Math.round(value * 0.05);
-    const rival = { skin: 2, hair: 1, hairCol: 4, shirt: 6, eyes: 2, beard: 3, hat: 1, acc: 4, mouth: 2, pants: 0 };
-    play(() => scene('hostile', [el('div', { class: 'rival' }, avatar(rival, 280))], 'HOSTILE TAKEOVER', `A raider wants ${o.name}`, `“${usd(bid)}. Cash. Today. Or I buy up your suppliers and starve you out.”`, `Worth about ${usd(value)} to you. Fighting costs ${usd(defend)} in lawyers and bankers.`, [
-      { label: `Sell for ${usd(bid)}`, cls: 'g', run: () => { const H = S(), k = H.player.empire.indexOf(o); if (k >= 0) { H.player.empire.splice(k, 1); H.player.cash += bid; H.player.log.push({ type: 'divest', t: H.t, ticker: o.tk, total: bid }); } save(); return `Done. ${usd(bid)} lands in your account.`; } },
-      { label: `Fight it (${usd(defend)})`, cls: 'r', run: () => { const H = S(); H.player.cash = Math.max(0, H.player.cash - defend); o.margin = Math.max(-1, o.margin - 0.01); save(); return 'You fend them off. Expensive, and the distraction dents your margins, but it is still yours.'; } },
-    ]));
-  }
   // 5. yacht party when you buy a yacht or an island
   function yachtParty(name) {
     const G = S(), L = G.player.life, gain = Math.round((L?.followers || 300) * 0.15) + 500;
@@ -156,12 +145,7 @@
     const open = !!p.insider?.case; if (open && !mark.caseOpen) raid(); mark.caseOpen = open;
     for (const n of p.notifications) if (!mark.notes.has(n)) { mark.notes.add(n); if (/Margin warning|broker covered/i.test(n.text || '')) marginCall(n.text); }
     for (const o of p.life?.owned || []) if (!mark.items.has(o.uid)) { mark.items.add(o.uid); if (/yacht|island/i.test(o.id)) yachtParty(o.id.replace(/_/g, ' ')); }
-    const day = Math.floor(G.t / 6);
-    if (day !== mark.day) {
-      mark.day = day;
-      if (career()) for (let i = 0; i < (p.empire || []).length; i++) if (Math.random() < 0.03) { hostile(i); break; }
-    }
   }
   setInterval(watch, 1000);
-  window.mmScenes = { raid, marginCall, ipo, hostile, yachtParty, crash, meltdown, cover };
+  window.mmScenes = { raid, marginCall, ipo, yachtParty, crash, meltdown, cover };
 })();
