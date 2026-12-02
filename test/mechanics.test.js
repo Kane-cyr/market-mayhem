@@ -102,3 +102,18 @@ test('holders of a company that is taken over are paid the takeover price, and i
   assert.equal(S.player.orders.filter(o => o.ticker === 'PLSI').length, 0);
   assert.equal(S.player.cash - c0, Math.floor(50 * S.companies.PLSI.settle * 100), 'paid shares x settle price');
 });
+
+test('hype moves a stock a little, and a huge following cannot send it to the moon', async () => {
+  const { ensureLife } = await import('../api/_lib/engine/lifestyle.js');
+  const extra = (followers, week) => {
+    const run = hype => { const S = createWeekly(week); ensureLife(S).followers = followers; advance(S, 6);
+      const small = Object.values(S.companies).filter(c => c.status === 'active').sort((a, b) => a.price * a.shares - b.price * b.shares)[3];
+      const p0 = small.price; if (hype) assert.equal(perform(S, 'hype', small.ticker).ok, true); advance(S, 18); return S.companies[small.ticker].price / p0; };
+    return run(true) / run(false) - 1;
+  };
+  for (const week of ['2026-W10', '2026-W30', '2026-W50']) {
+    const big = extra(1.4e7, week), small = extra(1e3, week);
+    assert.ok(big > 0 && big < 0.05, `${week}: one hype at 14M followers adds ${(big * 100).toFixed(1)}% (want under 5%)`);
+    assert.ok(small > 0 && small < big, `${week}: more followers still help a little (${(small * 100).toFixed(1)}% vs ${(big * 100).toFixed(1)}%)`);
+  }
+});

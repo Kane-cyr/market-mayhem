@@ -445,8 +445,8 @@ export async function handleGame(db, op, body = {}, headers = {}) {
     if (run.week.startsWith(CHAL) && (!chal || chal.status !== 'open')) return reject('This challenge has closed.');
     // runs started before trading went fee-free are checked against the old rules too
     let S, nw; try { S = replayRun({ week: run.week, days: chal?.days }, actions); nw = netWorth(S).total; } catch (e) { S = null; nw = NaN; var replayErr = e; }
-    // runs played under earlier rules: with the forced-cover fee, then with the old fee/price rules
-    for (const rules of [{ coverFee: true }, { legacyFees: true }]) {
+    // runs played under earlier rules: the old hype, then also the forced-cover fee, then the old fee/price rules
+    for (const rules of [{ oldHype: true }, { coverFee: true }, { legacyFees: true }]) {
       if (nw === claimed) break;
       try { const L = replayRun({ week: run.week, days: chal?.days }, actions, rules), lnw = netWorth(L).total; if (lnw === claimed) { S = L; nw = lnw; } } catch { /* keep the first result */ }
     }

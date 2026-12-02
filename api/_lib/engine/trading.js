@@ -10,7 +10,8 @@ export const MAX_ORDERS = 20, MAX_SHARES = Infinity;
 // Trading is fee-free. Runs started before that change are replayed with the old rules (see game.js).
 // legacyFees: the old fee, spread and impact rules. coverFee: only the 0.1% fee that forced short buy-backs (takeovers,
 // bankruptcies) still charged after trading went fee-free; runs played before that was removed are replayed with it.
-export const RULES = { legacyFees: false, coverFee: false };
+// oldHype: the stronger hype (more price move per follower) that every run played before 2026-12-02 used.
+export const RULES = { legacyFees: false, coverFee: false, oldHype: false };
 const FEE_RATE = 0.001, MIN_FEE = 100;
 const SPREAD_BPS = { blue: 6, growth: 12, spec: 35 };
 

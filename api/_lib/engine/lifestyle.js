@@ -2,6 +2,7 @@
 // worth, raises your Flex score and follower count, and is the first thing debt collectors take.
 // With enough followers you can hype a stock yourself, which the Securities Commission notices if
 // you sell into the rally.
+import { RULES } from './trading.js';
 import { TPD, dayOf } from './calendar.js';
 import { applyImpulse } from './market.js';
 import { netWorth } from './trading.js';
@@ -61,9 +62,10 @@ export function hype(S, ticker) {
   const ok = canHype(S, ticker); if (!ok.ok) return ok;
   const L = ensureLife(S), c = S.companies[ticker], r = S.rng.insider;
   const reach = Math.log10(L.followers) / 6, capF = clamp(Math.pow(2e9 / (c.price * c.shares), 0.25), 0.6, 2.5);
-  const eff = clamp(0.06 * reach * capF * (0.8 + r.next() * 0.4), 0.01, 0.18);
+  // each follower counts for much less than it used to (a big following sent stocks to the moon); old runs replay with the old strength
+  const eff = RULES.oldHype ? clamp(0.06 * reach * capF * (0.8 + r.next() * 0.4), 0.01, 0.18) : clamp(0.02 * reach * capF * (0.8 + r.next() * 0.4), 0.004, 0.05);
   applyImpulse(S, ticker, eff, { persist: 0.1, rate: 0.35, sentiment: false });
-  c.sentiment = clamp(c.sentiment + eff * 4, -1, 1); c.buzz += 3;
+  c.sentiment = clamp(c.sentiment + eff * (RULES.oldHype ? 4 : 2), -1, 1); c.buzz += 3;
   L.lastHype = dayOf(S.t); L.hypes.push({ t: S.t, ticker, px0: c.price, judged: false }); if (L.hypes.length > 30) L.hypes.shift();
   const text = r.pick([`$${ticker} is the most undervalued stock on the planet. I'm all in. 🚀`, `Not financial advice but $${ticker} is about to rip. Load up.`, `Everyone sleeping on $${ticker}. Not me. Not anymore.`, `$${ticker}. That's the tweet.`, `My sources (me) say $${ticker} doubles by Friday.`]);
   const id = (S.ids.post = (S.ids.post || 0) + 1), f = L.followers;

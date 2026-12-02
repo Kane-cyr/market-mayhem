@@ -171,3 +171,26 @@ test('a run played while forced buy-backs still charged a fee is still verified'
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(res.body.nw, claimed);
 });
+
+test('a ranked run played with the old, stronger hype is still verified', async () => {
+  const { RULES } = await import('../api/_lib/engine/trading.js');
+  const { perform, replayRun } = await import('../api/_lib/engine/game.js');
+  const { ITEMS } = await import('../api/_lib/engine/lifestyle.js');
+  const db = memoryDb(), player = await db.createPlayer('oldhype', 'hash');
+  const call = (op, body = {}) => handleGame(db, op, body, { authorization: 'Bearer ' + makeToken(player.id) });
+  const week = '2026-W20', start_payload = { ver: 0, vol: 1, luck: 0, cash: [{ id: 1, amount: 1e10 }], events: [] };
+  const run = await db.createRun({ player_id: player.id, week, start_payload, status: 'active', issued: [], max_tick: 0 });
+  RULES.oldHype = true; // the game as it was before hype was weakened
+  let S; try {
+    S = createWeekly(week); godSync(S, start_payload); advance(S, 6);
+    for (const it of [...ITEMS].sort((a, b) => b.fol - a.fol)) { if ((S.player.life?.followers || 0) >= 1000) break; perform(S, 'item', it.id); }
+    const tk = Object.values(S.companies).find(c => c.status === 'active').ticker;
+    perform(S, 'buy', tk, 1000); assert.equal(perform(S, 'hype', tk).ok, true, 'hyped');
+    advance(S, S.mode.endT - S.t);
+  } finally { RULES.oldHype = false; }
+  const claimed = netWorth(S).total;
+  assert.notEqual(netWorth(replayRun({ week }, S.actions)).total, claimed, 'the new hype alone would not match this run');
+  const res = await call('submit', { runId: run.id, actions: S.actions, claimed });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.nw, claimed);
+});
